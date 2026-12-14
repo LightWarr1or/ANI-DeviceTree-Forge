@@ -341,8 +341,6 @@ jobs:
           test -f "$DT/BoardConfig.mk"
           test -f "$DT/AndroidProducts.mk"
 
-      - run: DT="${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"; sed -i 's|vendor/omni|vendor/twrp|g' "$DT"/*.mk; printf 'TW_MAX_BRIGHTNESS := 2047\nTW_DEFAULT_BRIGHTNESS := 128\nTARGET_RECOVERY_PIXEL_FORMAT := "BGRA_8888"\nTW_INCLUDE_LOGICAL := true\nTW_INCLUDE_LPDUMP := true\nTW_INCLUDE_LPTOOLS := true\nTW_SKIP_COMPATIBILITY_CHECK := true\nTW_ALLOW_KITKAT_SYSTEMIMAGE := true\nTW_INCLUDE_FASTBOOTD := true\nTW_INCLUDE_RESETPROP := true\nTW_INCLUDE_REPACKTOOLS := true\nTW_INCLUDE_NTFS_3G := true\nTW_INCLUDE_FUSE_EXFAT := true\nTW_INCLUDE_FUSE_NTFS := true\nRECOVERY_SDCARD_ON_DATA := true\nTW_INCLUDE_CRYPTO := true\nTW_INCLUDE_FBE := true\nTW_INCLUDE_FBE_METADATA_DECRYPT := true\nOF_NO_TREBLE_COMPATIBILITY_CHECK := 1\nOF_DONT_PATCH_ENCRYPTED_DEVICE := 1\nOF_USE_MAGISKBOOT := 1\nOF_USE_MAGISKBOOT_FOR_ALL_PATCHES := 1\nOF_DISABLE_VERITY := 1\nOF_PATCH_AVB20 := 1\nOF_SUPPORT_ALL_BLOCK_DEVICES := 1\nOF_FORCE_DATA_FORMAT_F2FS := 1\n' >> "$DT/BoardConfig.mk"; grep -q logical "$DT/recovery.fstab" || echo 'system /system ext4 ro,barrier=1,discard wait,logical,first_stage_mount' >> "$DT/recovery.fstab"
-
       - name: Download stock vendor_boot.img for safe fragment repacking (if available)
         if: needs.generate-tree.outputs.build_target == 'vendorboot'
         continue-on-error: true
