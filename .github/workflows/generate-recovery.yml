@@ -343,6 +343,85 @@ jobs:
 
       - run: sed -i 's|vendor/omni|vendor/twrp|g' "${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"/*.mk
 
+      - name: Apply Complete A80 Fixes (GSI, AVB, Data, OTG, Brightness)
+  run: |
+    DT="${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"
+
+    # 1. Fix brightness trap and duplicate conflicting values by rewriting clean overrides at end
+    cat >> "$DT/BoardConfig.mk" <<'EOF'
+
+    # === COMPLETE A80 PERFECT PATCH ===
+    # Fix brightness (was 0/1 which causes black screen)
+    TW_MAX_BRIGHTNESS := 2047
+    TW_DEFAULT_BRIGHTNESS := 128
+    TW_BRIGHTNESS_PATH := "/sys/class/backlight/panel/brightness"
+
+    # Display & Pixel Format (Samsung A80 uses BGRA_8888)
+    TARGET_RECOVERY_PIXEL_FORMAT := "BGRA_8888"
+    TW_THEME := portrait_hdpi
+    TARGET_SCREEN_WIDTH := 1080
+    TARGET_SCREEN_HEIGHT := 2400
+    OF_SCREEN_H := 2400
+
+    # Dynamic Partitions / Super / GSI flashing
+    TW_INCLUDE_LOGICAL := true
+    TW_INCLUDE_LPDUMP := true
+    TW_INCLUDE_LPTOOLS := true
+    TW_SKIP_COMPATIBILITY_CHECK := true
+    TW_ALLOW_KITKAT_SYSTEMIMAGE := true
+    TW_INCLUDE_FASTBOOTD := true
+    TW_INCLUDE_RESETPROP := true
+    TW_INCLUDE_REPACKTOOLS := true
+
+    # ADB / MTP / OTG / Storage
+    TWRP_INCLUDE_LOGCAT := true
+    TARGET_USES_LOGD := true
+    TW_INCLUDE_NTFS_3G := true
+    TW_INCLUDE_FUSE_EXFAT := true
+    TW_INCLUDE_FUSE_NTFS := true
+    RECOVERY_SDCARD_ON_DATA := true
+    TW_USE_TOOLBOX := true
+    TW_INPUT_BLACKLIST := "hbtp_vm"
+    TW_SCREEN_BLANK_ON_BOOT := true
+    TW_NO_SCREEN_BLANK := true
+
+    # FBE / Data Decryption for Android 15
+    TW_INCLUDE_CRYPTO := true
+    TW_INCLUDE_FBE := true
+    TW_INCLUDE_FBE_METADATA_DECRYPT := true
+    TW_USE_FSCRYPT_POLICY := 2
+
+    # OrangeFox AVB / Verity / GSI bypass
+    OF_NO_TREBLE_COMPATIBILITY_CHECK := 1
+    OF_DONT_PATCH_ENCRYPTED_DEVICE := 1
+    OF_USE_MAGISKBOOT := 1
+    OF_USE_MAGISKBOOT_FOR_ALL_PATCHES := 1
+    OF_DISABLE_VERITY := 1
+    OF_PATCH_AVB20 := 1
+    OF_SUPPORT_ALL_BLOCK_DEVICES := 1
+    OF_FORCE_DATA_FORMAT_F2FS := 1
+    FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER := 1
+    FOX_ENABLE_APP_MANAGER := 1
+    FOX_USE_BASH_SHELL := 1
+    FOX_ASH_IS_BASH := 1
+    FOX_USE_TAR_BINARY := 1
+    FOX_USE_SED_BINARY := 1
+    FOX_USE_XZ_UTILS := 1
+    FOX_USE_ZSTD_BINARY := 1
+    EOF
+
+    # 2. Ensure recovery.fstab has logical & super mount support while keeping Samsung physical paths for boot
+    # Add logical entries for dynamic partitions if not present
+    grep -q "logical" "$DT/recovery.fstab" || cat >> "$DT/recovery.fstab" <<'EOF'
+    system          /system          ext4    ro,barrier=1,discard    wait,logical,first_stage_mount
+    vendor          /vendor          ext4    ro,barrier=1,discard    wait,logical,first_stage_mount
+    product         /product         ext4    ro,barrier=1,discard    wait,logical,first_stage_mount
+    system_ext      /system_ext      ext4    ro,barrier=1,discard    wait,logical,first_stage_mount
+    odm             /odm             ext4    ro,barrier=1,discard    wait,logical,first_stage_mount
+    vendor_dlkm     /vendor_dlkm     ext4    ro,barrier=1,discard    wait,logical,first_stage_mount
+    odm_dlkm        /odm_dlkm        ext4    ro,barrier=1,discard    wait,logical,first_stage_mount
+    EOF
+
       - name: Download stock vendor_boot.img for safe fragment repacking (if available)
         if: needs.generate-tree.outputs.build_target == 'vendorboot'
         continue-on-error: true
