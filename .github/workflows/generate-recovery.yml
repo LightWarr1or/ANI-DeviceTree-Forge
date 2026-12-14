@@ -343,8 +343,10 @@ jobs:
 
       - run: sed -i 's|vendor/omni|vendor/twrp|g' "${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"/*.mk
 
-       - run: |
+      - name: Patch vendor omni to twrp and add A80 GSI FBE AVB flags
+  run: |
     DT="${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"
+    sed -i 's|vendor/omni|vendor/twrp|g' "$DT"/*.mk
     cat >> "$DT/BoardConfig.mk" << 'EOF'
     TW_MAX_BRIGHTNESS := 2047
     TW_DEFAULT_BRIGHTNESS := 128
