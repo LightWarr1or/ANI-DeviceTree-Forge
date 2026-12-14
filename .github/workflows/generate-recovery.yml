@@ -341,7 +341,9 @@ jobs:
           test -f "$DT/BoardConfig.mk"
           test -f "$DT/AndroidProducts.mk"
 
-      - run: bash "$GITHUB_WORKSPACE/.github/scripts/patch_r1q.sh" "${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"
+      - uses: actions/checkout@v4
+
+      - run: bash "${{ github.workspace }}/.github/scripts/patch_r1q.sh" "${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"
 
       - name: Download stock vendor_boot.img for safe fragment repacking (if available)
         if: needs.generate-tree.outputs.build_target == 'vendorboot'
