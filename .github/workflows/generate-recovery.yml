@@ -343,7 +343,7 @@ jobs:
 
       - run: sed -i 's|vendor/omni|vendor/twrp|g' "${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"/*.mk
 
-      - run: |
+       - run: |
     DT="${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"
     cat >> "$DT/BoardConfig.mk" << 'EOF'
     TW_MAX_BRIGHTNESS := 2047
