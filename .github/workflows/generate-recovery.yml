@@ -344,7 +344,7 @@ jobs:
       - run: sed -i 's|vendor/omni|vendor/twrp|g' "${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"/*.mk
 
       - name: Apply Complete A80 Fixes (GSI, AVB, Data, OTG, Brightness)
-  run: |
+    run: |
     DT="${{ steps.sync.outputs.src_dir }}/${{ needs.generate-tree.outputs.device_path }}"
 
     # 1. Fix brightness trap and duplicate conflicting values by rewriting clean overrides at end
